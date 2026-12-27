@@ -2,21 +2,74 @@
 
 [English](README.md) | **Türkçe**
 
-Ucuz bir Bluetooth şerit LED'i evde ya da dışarıdayken Android telefonundan kontrol et. LED'in yakınındaki küçük bir sunucu (örneğin bir Raspberry Pi) uygulamadan gelen komutları Bluetooth ile LED'e iletir. Bulut hizmeti ya da hesap gerekmez.
+[![CI](https://github.com/halitbarut/LedController/actions/workflows/ci.yml/badge.svg)](https://github.com/halitbarut/LedController/actions/workflows/ci.yml)
+[![Son sürüm](https://img.shields.io/github/v/release/halitbarut/LedController?label=s%C3%BCr%C3%BCm)](https://github.com/halitbarut/LedController/releases/latest)
+[![Lisans: MIT](https://img.shields.io/github/license/halitbarut/LedController?label=lisans)](LICENSE)
 
-```
-Android uygulaması  ── HTTPS ──>  senin sunucun  ── Bluetooth ──>  şerit LED
-```
+**Ucuz bir Bluetooth şerit LED'i evde ya da dışarıdayken, kendi sunucun üzerinden Android telefonundan kontrol et.**
+
+Bu LED'ler normalde yalnızca üreticinin uygulamasıyla ve telefon Bluetooth menzilindeyken çalışır. LedController, LED'in yakınına (örneğin bir Raspberry Pi'ye) küçük bir Python sunucusu kurar ve onunla güvenli biçimde konuşan modern bir Android uygulaması sunar. Bulut hizmeti ya da hesap gerekmez.
+
+<p align="center">
+  <img src="docs/images/light-tr.webp" width="30%" alt="Sunucu ve LED durumu, güç butonu, parlaklık ve renk çarkının bulunduğu ana ekran">
+  <img src="docs/images/effects-tr.webp" width="30%" alt="Favoriler ve hız ayarının bulunduğu modlar ekranı">
+  <img src="docs/images/error-tr.webp" width="30%" alt="Sunucuya ulaşılamadığını açıklayan hata mesajı ve Yeniden dene butonu">
+</p>
+
+**[Kurulum](#kurulum)** · **[Nasıl çalışır](#nasıl-çalışır)** · **[Sorun giderme](#sorun-giderme)** · **[API](docs/API.md)** · **[Katkı](CONTRIBUTING.md)**
 
 ## Özellikler
 
-- Aç/kapat, renk, parlaklık ve LED kontrolcüsünün kendi 22 modu (7 renk yumuşak geçiş / 7 colors cross fade dahil)
+- **Tam kontrol:** aç/kapat, renk, parlaklık ve LED kontrolcüsünün kendi 22 modu, ayarlanabilir hızla
 - **Gerçek geri bildirim:** sunucu her komutta LED'in onayını bekler, onay gelmezse yeniden dener
-- Sunucu ve LED durumu açıkça görünür; sorun olursa nedeni ve yeniden dene butonu çıkar
-- Uygulamayı kapattıktan 2 dakika sonra LED bırakılır, başka uygulamalar kullanabilir (süre ayarlanabilir)
-- Favori renkler ve modlar, açık ve koyu tema, duvar kâğıdı renklerine uyan Material 3
-- LED'i yalnızca eşleştirdiğin telefonlar kontrol edebilir
-- Türkçe ve İngilizce
+- **Anlaşılır hatalar:** uygulama sunucu ve LED durumunu ayrı gösterir, sorunu açıklar ve yeniden dene butonu sunar
+- **Sana özel:** LED'i yalnızca QR koduyla eşleştirdiğin telefonlar kontrol edebilir
+- **LED'i paylaşır:** uygulamayı kapattıktan 2 dakika sonra bağlantı bırakılır, başka uygulamalar kullanabilir (süre ayarlanabilir)
+- **Özenli uygulama:** duvar kâğıdı renklerine uyan Material 3, açık ve koyu tema, favori renkler ve modlar
+- **Kolay kurulum:** Linux'ta sunucu tek komutla kurulur; her şey Türkçe ve İngilizce
+
+## Nasıl çalışır
+
+```mermaid
+flowchart TB
+    A["Android uygulaması<br/>Kotlin, Jetpack Compose"]
+    S["Senin sunucun<br/>Python, asyncio"]
+    L["Şerit LED<br/>ELK-BLEDOB / BLEDOM"]
+    A -- "HTTPS: komutlar" --> S
+    S -. "WebSocket: canlı durum" .-> A
+    S -- "Bluetooth LE: komut" --> L
+    L -. "Yankı: alındı" .-> S
+```
+
+Bir renge dokunduğunda uygulama onu HTTPS ile sunucuya gönderir. Sunucu gerekiyorsa LED'e bağlanır, komutu yazar ve LED'in komutu geri yollamasını bekler. Uygulama seçimini hemen gösterir; LED onaylamazsa son onaylanan duruma döner ve sorunu açıklar.
+
+### Projenin çözdüğü sorunlar
+
+| Sorun | Çözüm |
+|---|---|
+| **"Başarılı" mesajı ışığın değiştiği anlamına gelmiyordu.** İlk sürüm, LED'e hiçbir şey ulaşmasa bile başarı bildirebiliyordu; kontrolcü de onaylı Bluetooth yazmayı desteklemiyor. | Kontrolcü aldığı her komutu geri yollar. Sunucu bu yankıyı komutla eşleştirir, gelmezse yeniden dener ve son denemeden önce bağlantıyı yeniler. |
+| **Zayıf Bluetooth sinyali.** Raspberry Pi'de bağlantı bazen kurulurken kopuyordu. | Giderek uzayan aralıklarla ve süre sınırıyla en fazla beş bağlantı denemesi. |
+| **LED aynı anda tek bağlantı kabul eder.** Çakışan komutlar başarısız oluyordu, sürekli açık bir bağlantı ise diğer uygulamaları engellerdi. | Komutlar sırayla çalışır. Uygulamanın WebSocket bağlantısı sunucuya birinin onu kullandığını bildirir; kimse kullanmıyorsa LED bırakılır. |
+| **Eski linki bilen herkes ışığı kontrol edebiliyordu.** | Tek kullanımlık eşleştirme kodları, her telefona iptal edilebilen ayrı anahtar ve deneme sınırı. |
+| **Alan adı olmadan şifreleme.** Ev sunucusuna genel geçerli bir sertifika almak kolay değildir. | Sunucu kendi sertifikasını oluşturur. Parmak izi QR kodunda bulunur ve uygulama yalnızca o sertifikayı kabul eder. |
+
+## Kullanılan teknolojiler
+
+| Bölüm | Teknolojiler |
+|---|---|
+| **Android uygulaması** | Kotlin, Jetpack Compose, Material 3, ViewModel, Coroutines, OkHttp, kotlinx.serialization, DataStore |
+| **Sunucu** | Python, asyncio, aiohttp (REST ve WebSocket), Bleak (Bluetooth LE), cryptography |
+| **Kurulum** | Linux'ta Bash ve systemd, Windows'ta PowerShell |
+| **Kalite** | pytest, JUnit, Ruff, Android Lint, ShellCheck, GitHub Actions |
+
+Sunucunun, sanal bir LED kullandığı için donanım gerektirmeyen 35 otomatik testi var. CI bunları Linux ve Windows'ta, Python 3.10 ve 3.13 ile çalıştırır; Android uygulamasını da test edip derler. Sistemin tamamı gerçek bir LED ve Raspberry Pi 5 ile de denendi.
+
+```
+app/          Android uygulaması
+server/       Python sunucusu ve testleri
+docs/         API belgesi ve görseller
+install.sh    Linux kurulumu         install.ps1   Windows kurulumu
+```
 
 ## Gerekenler
 

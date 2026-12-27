@@ -2,21 +2,74 @@
 
 **English** | [Türkçe](README.tr.md)
 
-Control a cheap Bluetooth LED strip from your Android phone, at home or away. A small server near the LED (for example a Raspberry Pi) receives commands from the app and passes them on over Bluetooth. There is no cloud service and no account.
+[![CI](https://github.com/halitbarut/LedController/actions/workflows/ci.yml/badge.svg)](https://github.com/halitbarut/LedController/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/halitbarut/LedController)](https://github.com/halitbarut/LedController/releases/latest)
+[![License: MIT](https://img.shields.io/github/license/halitbarut/LedController)](LICENSE)
 
-```
-Android app  ── HTTPS ──>  your server  ── Bluetooth ──>  LED strip
-```
+**Control a cheap Bluetooth LED strip from your Android phone, at home or away, through a server you run yourself.**
+
+These strips normally work only with the manufacturer's app and only while the phone is within Bluetooth range. LedController puts a small Python server near the strip, for example on a Raspberry Pi, and gives you a modern Android app that talks to it securely. There is no cloud service and no account.
+
+<p align="center">
+  <img src="docs/images/light-en.webp" width="30%" alt="Main screen with server and LED status, power button, brightness and color wheel">
+  <img src="docs/images/effects-en.webp" width="30%" alt="Effects screen with favorites and speed control">
+  <img src="docs/images/error-en.webp" width="30%" alt="Error message explaining that the server can't be reached, with a Try again button">
+</p>
+
+**[Install](#install)** · **[How it works](#how-it-works)** · **[Troubleshooting](#troubleshooting)** · **[API](docs/API.md)** · **[Contributing](CONTRIBUTING.md)**
 
 ## Features
 
-- Power, color, brightness, and the 22 effects built into the LED controller, including 7 colors cross fade
+- **Full control:** power, color, brightness, and the 22 effects built into the LED controller, with adjustable speed
 - **Real feedback:** the server waits for the LED to confirm each command and retries if it doesn't
-- Clear server and LED status, with an explanation and a retry button when something is wrong
-- The LED is released 2 minutes after you close the app, so other apps can use it (adjustable)
-- Favorite colors and effects, light and dark theme, Material 3 with your wallpaper colors
-- Only phones you pair can control the LED
-- English and Turkish
+- **Clear errors:** the app shows server and LED status separately, says what went wrong and offers a retry button
+- **Private by design:** only phones you pair with a QR code can control the LED
+- **Shares the LED:** the connection is released 2 minutes after you close the app, so other apps can use it (adjustable)
+- **Polished app:** Material 3 with your wallpaper colors, light and dark theme, favorite colors and effects
+- **Simple setup:** one command installs the server on Linux; everything is available in English and Turkish
+
+## How it works
+
+```mermaid
+flowchart TB
+    A["Android app<br/>Kotlin, Jetpack Compose"]
+    S["Your server<br/>Python, asyncio"]
+    L["LED strip<br/>ELK-BLEDOB / BLEDOM"]
+    A -- "HTTPS: commands" --> S
+    S -. "WebSocket: live status" .-> A
+    S -- "Bluetooth LE: command" --> L
+    L -. "Echo: received" .-> S
+```
+
+When you tap a color, the app sends it to the server over HTTPS. The server connects to the LED if necessary, writes the command and waits for the LED to echo it back. The app shows your choice right away; if the LED never confirms it, the app goes back to the last confirmed state and explains the problem.
+
+### Problems this project solves
+
+| Problem | Solution |
+|---|---|
+| **"Success" didn't mean the light changed.** The first version could report success even when nothing reached the LED, and the controller doesn't support acknowledged Bluetooth writes. | The controller echoes every command it receives. The server matches that echo to the command, retries when it is missing, and reconnects before the last attempt. |
+| **Weak Bluetooth signal.** On a Raspberry Pi, links sometimes dropped while connecting. | Up to five connection attempts with growing pauses and a time limit. |
+| **The LED accepts one connection at a time.** Overlapping commands failed, and a permanent connection would lock out other apps. | Commands run one at a time. The app's WebSocket tells the server that someone is using it, and the LED is released when nobody is. |
+| **Anyone who knew the old link could switch the light.** | One-time pairing codes, a separate revocable key for each phone, and rate limiting. |
+| **Encryption without a domain name.** A home server can't easily get a public certificate. | The server creates its own certificate. Its fingerprint is in the QR code, and the app accepts only that certificate. |
+
+## Tech stack
+
+| Part | Technologies |
+|---|---|
+| **Android app** | Kotlin, Jetpack Compose, Material 3, ViewModel, Coroutines, OkHttp, kotlinx.serialization, DataStore |
+| **Server** | Python, asyncio, aiohttp (REST and WebSocket), Bleak (Bluetooth LE), cryptography |
+| **Installation** | Bash and systemd on Linux, PowerShell on Windows |
+| **Quality** | pytest, JUnit, Ruff, Android Lint, ShellCheck, GitHub Actions |
+
+The server has 35 automated tests that use a simulated LED, so they need no hardware. CI runs them on Linux and Windows with Python 3.10 and 3.13, and also tests and builds the Android app. The whole system was also tried with a real LED and a Raspberry Pi 5.
+
+```
+app/          Android app
+server/       Python server and its tests
+docs/         API reference and images
+install.sh    Linux installer        install.ps1   Windows installer
+```
 
 ## What you need
 
