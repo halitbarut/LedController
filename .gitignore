@@ -23,7 +23,7 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
-# Working files of the introduction videos; the finished ones are in docs/videos
+# Working files of the introduction videos
 brag-output*/
 
 .DS_Store
