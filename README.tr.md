@@ -10,6 +10,8 @@
 
 Bu LED'ler normalde yalnızca üreticinin uygulamasıyla ve telefon Bluetooth menzilindeyken çalışır. LedController, LED'in yakınına (örneğin bir Raspberry Pi'ye) küçük bir Python sunucusu kurar ve onunla güvenli biçimde konuşan modern bir Android uygulaması sunar. Bulut hizmeti ya da hesap gerekmez.
 
+https://github.com/user-attachments/assets/1a05de92-2d22-4c39-aed5-37bc810bca5f
+
 <p align="center">
   <img src="docs/images/light-tr.webp" width="30%" alt="Sunucu ve LED durumu, güç butonu, parlaklık ve renk çarkının bulunduğu ana ekran">
   <img src="docs/images/effects-tr.webp" width="30%" alt="Favoriler ve hız ayarının bulunduğu modlar ekranı">

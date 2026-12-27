@@ -10,6 +10,8 @@
 
 These strips normally work only with the manufacturer's app and only while the phone is within Bluetooth range. LedController puts a small Python server near the strip, for example on a Raspberry Pi, and gives you a modern Android app that talks to it securely. There is no cloud service and no account.
 
+https://github.com/user-attachments/assets/c1e5c7a4-e1a2-4839-a4b8-952adb83e940
+
 <p align="center">
   <img src="docs/images/light-en.webp" width="30%" alt="Main screen with server and LED status, power button, brightness and color wheel">
   <img src="docs/images/effects-en.webp" width="30%" alt="Effects screen with favorites and speed control">
