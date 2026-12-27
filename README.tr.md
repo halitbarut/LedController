@@ -31,7 +31,7 @@ Bu LED'ler normalde yalnızca üreticinin uygulamasıyla ve telefon Bluetooth me
 ## Nasıl çalışır
 
 ```mermaid
-flowchart LR
+flowchart TB
     A["Android uygulaması<br/>Kotlin, Jetpack Compose"]
     S["Senin sunucun<br/>Python, asyncio"]
     L["Şerit LED<br/>ELK-BLEDOB / BLEDOM"]

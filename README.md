@@ -31,7 +31,7 @@ These strips normally work only with the manufacturer's app and only while the p
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     A["Android app<br/>Kotlin, Jetpack Compose"]
     S["Your server<br/>Python, asyncio"]
     L["LED strip<br/>ELK-BLEDOB / BLEDOM"]
