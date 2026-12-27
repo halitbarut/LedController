@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ledcontroller-server"
+version = "2.0.0"
+description = "Self-hosted server that controls Bluetooth LE LED strips (ELK-BLEDOB / ELK-BLEDOM family)"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "aiohttp>=3.10,<4",
+    "bleak>=0.22",
+    "cryptography>=42",
+    "segno>=1.6",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+ledcontroller = "ledcontroller.cli:main"
+
+[tool.setuptools]
+packages = ["ledcontroller"]
+
+[tool.ruff]
+line-length = 115
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
