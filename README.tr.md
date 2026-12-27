@@ -11,8 +11,8 @@
 Bu LED'ler normalde yalnızca üreticinin uygulamasıyla ve telefon Bluetooth menzilindeyken çalışır. LedController, LED'in yakınına (örneğin bir Raspberry Pi'ye) küçük bir Python sunucusu kurar ve onunla güvenli biçimde konuşan modern bir Android uygulaması sunar. Bulut hizmeti ya da hesap gerekmez.
 
 <p align="center">
-  <a href="docs/videos/ledcontroller-tr.mp4"><img src="docs/images/video-tr.webp" width="92%" alt="Tanıtım videosunun önizlemesi: telefon Bluetooth menzilinden çıkınca yanıt vermeyen şerit LED ve bunu çözen LedController"></a><br>
-  <a href="docs/videos/ledcontroller-tr.mp4">▶ Videoyu sesli izle (22 saniye)</a>
+  <a href="https://cdn.jsdelivr.net/gh/halitbarut/LedController@main/docs/videos/ledcontroller-tr.mp4"><img src="docs/images/video-tr.webp" width="92%" alt="Tanıtım videosunun önizlemesi: telefon Bluetooth menzilinden çıkınca yanıt vermeyen şerit LED ve bunu çözen LedController"></a><br>
+  <a href="https://cdn.jsdelivr.net/gh/halitbarut/LedController@main/docs/videos/ledcontroller-tr.mp4">▶ Videoyu sesli izle (22 saniye)</a>
 </p>
 
 <p align="center">

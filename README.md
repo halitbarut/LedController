@@ -11,8 +11,8 @@
 These strips normally work only with the manufacturer's app and only while the phone is within Bluetooth range. LedController puts a small Python server near the strip, for example on a Raspberry Pi, and gives you a modern Android app that talks to it securely. There is no cloud service and no account.
 
 <p align="center">
-  <a href="docs/videos/ledcontroller-en.mp4"><img src="docs/images/video-en.webp" width="92%" alt="Preview of the introduction video: an LED strip that stops responding when the phone leaves Bluetooth range, and LedController fixing that"></a><br>
-  <a href="docs/videos/ledcontroller-en.mp4">▶ Watch the video with sound (22 seconds)</a>
+  <a href="https://cdn.jsdelivr.net/gh/halitbarut/LedController@main/docs/videos/ledcontroller-en.mp4"><img src="docs/images/video-en.webp" width="92%" alt="Preview of the introduction video: an LED strip that stops responding when the phone leaves Bluetooth range, and LedController fixing that"></a><br>
+  <a href="https://cdn.jsdelivr.net/gh/halitbarut/LedController@main/docs/videos/ledcontroller-en.mp4">▶ Watch the video with sound (22 seconds)</a>
 </p>
 
 <p align="center">
