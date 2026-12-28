@@ -64,7 +64,7 @@ Bir renge dokunduğunda uygulama onu HTTPS ile sunucuya gönderir. Sunucu gereki
 | **Kurulum** | Linux'ta Bash ve systemd, Windows'ta PowerShell |
 | **Kalite** | pytest, JUnit, Ruff, Android Lint, ShellCheck, GitHub Actions |
 
-Sunucunun, sanal bir LED kullandığı için donanım gerektirmeyen 35 otomatik testi var. CI bunları Linux ve Windows'ta, Python 3.10 ve 3.13 ile çalıştırır; Android uygulamasını da test edip derler. Sistemin tamamı gerçek bir LED ve Raspberry Pi 5 ile de denendi.
+Sunucunun, sanal bir LED kullandığı için donanım gerektirmeyen 45 otomatik testi var. CI bunları Linux ve Windows'ta, Python 3.10 ve 3.13 ile çalıştırır; Android uygulamasını da test edip derler. Sistemin tamamı gerçek bir LED ve Raspberry Pi 5 ile de denendi.
 
 ```
 app/          Android uygulaması
@@ -107,9 +107,37 @@ APK'yı [Releases](https://github.com/halitbarut/LedController/releases) sayfas�
 
 ## Ev dışından kullanım
 
-Sunucuya ve telefonuna [Tailscale](https://tailscale.com/download) kurup aynı hesapla giriş yap, ardından `ledcontroller pair` çalıştırıp kodu okut. Kodda hem ev ağının hem Tailscale'in adresi bulunur, uygulama hangisi yanıt verirse onu kullanır. Router'da port açman gerekmez, açma da.
+Varsayılan olarak sunucuya yalnızca ev ağından ve VPN ile ulaşılır. Aşağıdaki iki yolda da router'da port açman gerekmez.
 
-Başka bir VPN ya da kendi alan adını kullanıyorsan adresini `ledcontroller pair --host adresim.example` ile ekle.
+### VPN ile (en güvenlisi)
+
+Sunucu internete hiç görünmez, ama dışarıdayken VPN'in açık olması gerekir. Sunucuya ve telefonuna [Tailscale](https://tailscale.com/download) kurup aynı hesapla giriş yap, ardından `ledcontroller pair` çalıştırıp kodu okut. Kodda hem ev ağının hem Tailscale'in adresi bulunur, uygulama hangisi yanıt verirse onu kullanır.
+
+Başka bir VPN ya da kendi alan adını kullanıyorsan adresini `ledcontroller pair --host adresim.example` ile, port farklıysa `adresim.example:PORT` biçiminde ekle.
+
+### VPN'siz (isteğe bağlı, varsayılan olarak kapalı)
+
+Sunucu, [Tailscale Funnel](https://tailscale.com/kb/1223/funnel) ile internetten erişilebilen bir adres alır. Tailscale telefonda değil, yalnızca sunucuda gerekir. Sunucunun ve uygulamanın 2.1 ya da daha yeni sürümü gerekir.
+
+```bash
+ledcontroller public on
+ledcontroller pair
+```
+
+Tailscale ilk seferde bir web sayfasında Funnel'a izin vermeni isteyebilir. Evdeyken uygulama yine kendi ağını kullanabilir. `ledcontroller public off` adresi yeniden kapatır, `ledcontroller public` açık olup olmadığını gösterir.
+
+**Güvenlik açısından anlamı:** sunucunun adresine internetteki herkes ulaşabilir, ama LED'i yalnızca eşleşmiş telefonlar kontrol edebilir. Trafik sunucuna kadar şifreli kalır, Tailscale okuyamaz. Yine de biri sunucuyu aşırı yüklemeyi deneyebilir; bu durumda sunucu bir süre yavaşlayabilir ya da dışarıdan ulaşılamaz olabilir. İhtiyacın yoksa kapalı bırak.
+
+## Güncelleme
+
+2.0.0 ya da daha yeni bir sürümden en yenisine geçmek için:
+
+1. **Sunucu:** aynı bilgisayarda [kurulum komutunu](#1-sunucu) yeniden çalıştır. Ayarların ve eşleşmiş telefonların korunur.
+2. **Uygulama:** yeni APK'yı [Releases](https://github.com/halitbarut/LedController/releases/latest) sayfasından indirip eskisinin üzerine kur. Eski uygulamayı kaldırma, yoksa yeniden eşleştirmen gerekir.
+
+Güncelledikten sonra yeniden eşleştirmen gerekmez. Tek istisna VPN'siz erişimi açmaktır, çünkü telefonunun yeni adresi öğrenmesi gerekir: önce sunucuyu ve uygulamayı güncelle, sonra `ledcontroller public on` ve `ledcontroller pair` komutlarını çalıştır.
+
+`ledcontroller --version` sunucunun sürümünü gösterir. Hâlâ sürüm 1 kullanıyorsan [Sürüm 1'den geçiş](#sürüm-1den-geçiş) bölümüne bak.
 
 ## Komutlar
 
@@ -119,9 +147,8 @@ Başka bir VPN ya da kendi alan adını kullanıyorsan adresini `ledcontroller p
 | `ledcontroller phones` | Eşleşmiş telefonları listeler |
 | `ledcontroller revoke KİMLİK` | Bir telefonu kaldırır |
 | `ledcontroller setup` | LED'i arar ve seçer |
+| `ledcontroller public on` / `off` | VPN'siz erişimi açar ya da kapatır (varsayılan: kapalı) |
 | `ledcontroller config` | Ayarları gösterir; `--idle-timeout SANİYE` ya da `--port PORT` ile değiştirir |
-
-**Güncelleme:** kurulum komutunu yeniden çalıştır. Ayarların ve eşleşmiş telefonların korunur.
 
 **Linux'tan kaldırma:**
 
@@ -150,7 +177,9 @@ Ayarları da silmek için `--purge` (Linux) ya da `-Purge` (Windows) ekle.
 
 - Trafik şifrelidir. QR kodu sunucu sertifikasının parmak izini taşır; uygulama sahte bir sunucuyla konuşmaz.
 - Her telefonun iptal edebileceğin kendi anahtarı vardır. Sunucu anahtarların yalnızca özetini saklar.
-- Bir adresten gelen tekrarlı hatalı denemeler birkaç dakika engellenir.
+- Bir adresten gelen tekrarlı hatalı denemeler birkaç dakika engellenir, eşleşmiş telefonlar bundan etkilenmez.
+- Birkaç saniye içinde geçerli bir anahtar göstermeyen bağlantılar kapatılır.
+- Sen açmadıkça sunucuya internetten ulaşılamaz.
 - Sunucu Linux'ta yetkileri kısıtlı, kendine ait bir hesapla çalışır.
 
 "Onaylandı", LED kontrolcüsünün komutu aldığı anlamına gelir. Bu kontrolcüler aldıkları komutu geri yollar ama ışığın gerçekten değiştiğini bildiremez.

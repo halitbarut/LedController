@@ -28,6 +28,7 @@ else
 fi
 
 uninstall() {
+    if [ -x "$COMMAND" ]; then "$COMMAND" public off >/dev/null 2>&1 || true; fi # Close the public address.
     as_root systemctl disable --now ledcontroller.service 2>/dev/null || true
     as_root rm -rf "$APP_DIR" "$SERVICE" "$COMMAND"
     as_root systemctl daemon-reload
@@ -81,7 +82,7 @@ if [ -z "$SOURCE" ]; then
     curl -fsSL "$PACKAGE" | tar -xz -C "$WORK" ||
         fail "The server package could not be downloaded: $PACKAGE" "Sunucu paketi indirilemedi: $PACKAGE"
 else
-    cp -r "$SOURCE/server" "$WORK/server"
+    cp -R "$SOURCE/server" "$WORK/server"
 fi
 
 say "Installing the server..." "Sunucu kuruluyor..."
@@ -100,6 +101,10 @@ as_root tee "$COMMAND" >/dev/null <<WRAPPER
 cd /
 set -- env LEDCONTROLLER_DATA=$DATA_DIR LEDCONTROLLER_LANG="\${LEDCONTROLLER_LANG:-\${LC_ALL:-\$LANG}}" \\
     $APP_DIR/venv/bin/ledcontroller "\$@"
+# Only root may change Tailscale's settings.
+case " \$* " in *" public on "* | *" public off "*)
+    if [ "\$(id -u)" -eq 0 ]; then exec "\$@"; else exec sudo "\$@"; fi ;;
+esac
 if [ "\$(id -u)" -eq 0 ]; then exec runuser -u $ACCOUNT -- "\$@"; else exec sudo -u $ACCOUNT "\$@"; fi
 WRAPPER
 as_root chmod 755 "$COMMAND"
@@ -165,7 +170,7 @@ as_root systemctl is-active --quiet ledcontroller.service ||
 
 say "The server is running and will start with the computer." \
     "Sunucu çalışıyor ve bilgisayar her açıldığında başlayacak."
-if command -v ufw >/dev/null && as_root ufw status 2>/dev/null | grep -q "Status: active"; then
+if command -v ufw >/dev/null && [[ "$(as_root ufw status 2>/dev/null)" == *"Status: active"* ]]; then
     say "Your firewall is on. Allow the app with: sudo ufw allow $PORT/tcp" \
         "Güvenlik duvarın açık. Uygulamaya izin vermek için: sudo ufw allow $PORT/tcp"
 fi

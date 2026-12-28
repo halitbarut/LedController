@@ -13,6 +13,7 @@ from typing import Any
 from aiohttp import WSMsgType, web
 
 from . import __version__, i18n, protocol
+from .gate import Gate
 from .led import Led, LedError
 from .storage import Storage
 
@@ -36,6 +37,7 @@ STORAGE = web.AppKey("storage", Storage)
 LED = web.AppKey("led", Led)
 SOCKETS = web.AppKey("sockets", dict)
 FAILURES = web.AppKey("failures", defaultdict)
+GATE = web.AppKey("gate", Gate)
 
 
 class ApiError(Exception):
@@ -111,16 +113,20 @@ async def errors(request: web.Request, handler):
 async def authentication(request: web.Request, handler):
     if request.path == "/api/v1/health":
         return await handler(request)
+    if request.path not in PUBLIC_ROUTES:
+        scheme, _, token = request.headers.get("Authorization", "").partition(" ")
+        phone = request.app[STORAGE].authenticate(token) if scheme == "Bearer" and token else None
+        # Behind a tunnel all visitors share one address, so a stranger's failures must not block paired phones.
+        if phone is not None:
+            request["phone"] = phone
+            request.app[GATE].trust(request.transport)
+            return await handler(request)
     failures = recent_failures(request)
     if len(failures) >= MAX_FAILURES:
         raise ApiError("too_many_attempts")
     if request.path not in PUBLIC_ROUTES:
-        scheme, _, token = request.headers.get("Authorization", "").partition(" ")
-        phone = request.app[STORAGE].authenticate(token) if scheme == "Bearer" and token else None
-        if phone is None:
-            failures.append(time.monotonic())
-            raise ApiError("unauthorized")
-        request["phone"] = phone
+        failures.append(time.monotonic())
+        raise ApiError("unauthorized")
     return await handler(request)
 
 
@@ -156,7 +162,10 @@ async def health(_: web.Request) -> web.Response:
 async def pair(request: web.Request) -> web.Response:
     body = await read_body(request)
     code, name = body.get("code"), body.get("name")
-    if not isinstance(code, str) or not isinstance(name, str) or not 1 <= len(name.strip()) <= 60:
+    if not isinstance(code, str) or not isinstance(name, str):
+        raise ApiError("invalid_request")
+    name = "".join(character for character in name if character.isprintable())  # It is shown in a terminal.
+    if not 1 <= len(name.strip()) <= 60:
         raise ApiError("invalid_request")
     token = request.app[STORAGE].pair(code, name.strip())
     if token is None:
@@ -300,6 +309,7 @@ def create_app(storage: Storage) -> web.Application:
     app[LED] = Led(storage, led_changed)
     app[SOCKETS] = {}
     app[FAILURES] = defaultdict(deque)
+    app[GATE] = Gate()
     app.add_routes(routes)
     app.cleanup_ctx.append(background)
     app.on_shutdown.append(close_sockets)

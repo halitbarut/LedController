@@ -18,6 +18,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "port": 18331,
     "idle_timeout": 120,
     "led": None,
+    "public_address": None,  # Set by `ledcontroller public on`.
 }
 DEFAULT_STATE: dict[str, Any] = {
     "power": None,
@@ -39,7 +40,7 @@ def default_data_dir() -> Path:
 
 
 def _digest(secret: str) -> str:
-    return hashlib.sha256(secret.encode()).hexdigest()
+    return hashlib.sha256(secret.encode("utf-8", "surrogatepass")).hexdigest()
 
 
 class Storage:
@@ -62,6 +63,9 @@ class Storage:
         handle, temporary = tempfile.mkstemp(dir=self.directory, prefix=f".{name}-")
         try:
             with os.fdopen(handle, "w", encoding="utf-8") as file:
+                if hasattr(os, "geteuid") and os.geteuid() == 0:  # The server must still be able to read it.
+                    owner = self.directory.stat()
+                    os.fchown(file.fileno(), owner.st_uid, owner.st_gid)
                 json.dump(value, file, ensure_ascii=False, indent=2)
                 file.flush()
                 os.fsync(file.fileno())

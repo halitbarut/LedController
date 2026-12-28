@@ -68,8 +68,29 @@ def test_repeated_failures_are_blocked(radio, storage):
             assert response.status == 403
         response = await client.post("/api/v1/pair", json={"code": "guess", "name": "x"})
         assert response.status == 429
+        # A stranger behind the same tunnel must not lock out a paired phone.
+        assert (await client.get("/api/v1/status", headers=headers)).status == 200
+        assert (await client.get("/api/v1/status", headers={"Authorization": "Bearer guess"})).status == 429
 
     run(storage, scenario)
+
+
+def test_malformed_secrets_are_failed_attempts(radio, storage):
+    async def scenario(client, headers):
+        broken = {"Authorization": "Bearer \udcff\udcfe"}
+        assert (await client.get("/api/v1/status", headers=broken)).status == 401
+        assert (await client.post("/api/v1/pair", json={"code": "\ud800", "name": "x"})).status == 403
+
+    run(storage, scenario)
+
+
+def test_phone_names_cannot_control_the_terminal(storage):
+    async def scenario(client, headers):
+        body = {"code": storage.create_pairing_code(), "name": "\x1b[2JMy phone\n"}
+        assert (await client.post("/api/v1/pair", json=body)).status == 200
+
+    run(storage, scenario)
+    assert storage.phones()[-1]["name"] == "[2JMy phone"
 
 
 def test_command_reports_the_new_state(radio, storage):
@@ -139,8 +160,8 @@ def test_settings_and_led_selection(radio, storage):
 
 def test_pairing_link(tmp_path):
     storage = Storage(tmp_path)
-    query = parse_qs(urlsplit(pairing_link(storage, ["led.example"])).query)
-    assert query["h"][0].startswith("led.example,")
+    query = parse_qs(urlsplit(pairing_link(storage, ["led.example:10000"])).query)
+    assert query["h"][0].startswith("led.example:10000,")
     assert query["f"][0] == fingerprint(ensure_certificate(tmp_path)[0])
     assert len(query["f"][0]) == 43
     assert storage.pair(query["c"][0], "x")
