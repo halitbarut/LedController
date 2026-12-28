@@ -128,6 +128,17 @@ Tailscale ilk seferde bir web sayfasında Funnel'a izin vermeni isteyebilir. Evd
 
 **Güvenlik açısından anlamı:** sunucunun adresine internetteki herkes ulaşabilir, ama LED'i yalnızca eşleşmiş telefonlar kontrol edebilir. Trafik sunucuna kadar şifreli kalır, Tailscale okuyamaz. Yine de biri sunucuyu aşırı yüklemeyi deneyebilir; bu durumda sunucu bir süre yavaşlayabilir ya da dışarıdan ulaşılamaz olabilir. İhtiyacın yoksa kapalı bırak.
 
+## Güncelleme
+
+2.0.0 ya da daha yeni bir sürümden en yenisine geçmek için:
+
+1. **Sunucu:** aynı bilgisayarda [kurulum komutunu](#1-sunucu) yeniden çalıştır. Ayarların ve eşleşmiş telefonların korunur.
+2. **Uygulama:** yeni APK'yı [Releases](https://github.com/halitbarut/LedController/releases/latest) sayfasından indirip eskisinin üzerine kur. Eski uygulamayı kaldırma, yoksa yeniden eşleştirmen gerekir.
+
+Güncelledikten sonra yeniden eşleştirmen gerekmez. Tek istisna VPN'siz erişimi açmaktır, çünkü telefonunun yeni adresi öğrenmesi gerekir: önce sunucuyu ve uygulamayı güncelle, sonra `ledcontroller public on` ve `ledcontroller pair` komutlarını çalıştır.
+
+`ledcontroller --version` sunucunun sürümünü gösterir. Hâlâ sürüm 1 kullanıyorsan [Sürüm 1'den geçiş](#sürüm-1den-geçiş) bölümüne bak.
+
 ## Komutlar
 
 | Komut | Ne yapar |
@@ -138,8 +149,6 @@ Tailscale ilk seferde bir web sayfasında Funnel'a izin vermeni isteyebilir. Evd
 | `ledcontroller setup` | LED'i arar ve seçer |
 | `ledcontroller public on` / `off` | VPN'siz erişimi açar ya da kapatır (varsayılan: kapalı) |
 | `ledcontroller config` | Ayarları gösterir; `--idle-timeout SANİYE` ya da `--port PORT` ile değiştirir |
-
-**Güncelleme:** kurulum komutunu yeniden çalıştır. Ayarların ve eşleşmiş telefonların korunur.
 
 **Linux'tan kaldırma:**
 

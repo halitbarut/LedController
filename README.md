@@ -128,6 +128,17 @@ The first time, Tailscale may ask you to allow Funnel on a web page. At home the
 
 **What this means for security:** anyone on the internet can reach the server's address, but only paired phones can control the LED. Traffic stays encrypted all the way to your server, so Tailscale can't read it. Someone could still try to overload the server, which could make it slow or unreachable from outside for a while. If you don't need this, leave it off.
 
+## Update
+
+To move from 2.0.0 or any later version to the newest one:
+
+1. **Server:** run the [install command](#1-server) again on the same computer. Your settings and paired phones are kept.
+2. **App:** download the new APK from [Releases](https://github.com/halitbarut/LedController/releases/latest) and install it over the old one. Don't uninstall the old app, or you'll have to pair again.
+
+You don't need to pair again after updating. The exception is turning on access without a VPN, because your phone has to learn the new address: update both the server and the app first, then run `ledcontroller public on` and `ledcontroller pair`.
+
+`ledcontroller --version` shows the server's version. If you still use version 1, see [Upgrading from version 1](#upgrading-from-version-1).
+
 ## Commands
 
 | Command | What it does |
@@ -138,8 +149,6 @@ The first time, Tailscale may ask you to allow Funnel on a web page. At home the
 | `ledcontroller setup` | Search for the LED and select it |
 | `ledcontroller public on` / `off` | Turn access without a VPN on or off (off by default) |
 | `ledcontroller config` | Show settings; change them with `--idle-timeout SECONDS` or `--port PORT` |
-
-**Update:** run the install command again. Your settings and paired phones are kept.
 
 **Remove on Linux:**
 
