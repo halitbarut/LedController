@@ -40,6 +40,9 @@ class CommandTest {
         val print = "a".repeat(43)
         val link = PairingLink.parse("ledcontroller://pair?h=192.168.1.5%2Cpi.local&p=18331&f=$print&c=xyz")
         assertEquals(PairingLink(listOf("192.168.1.5", "pi.local"), 18331, print, "xyz"), link)
+        fun hosts(value: String) = PairingLink.parse("ledcontroller://pair?h=$value&p=18331&f=$print&c=xyz")?.hosts
+        assertEquals(listOf("pi.example:10000", "pi.local"), hosts("pi.example%3A10000%2Cpi.local"))
+        for (bad in listOf("pi%3A0", "pi%3A99999", "pi%3A", "pi%3A1%3A2")) assertNull(bad, hosts(bad))
         for (bad in listOf(
             "", "https://example.com", "ledcontroller://pair", "ledcontroller://pair?h=a&p=1&f=short&c=x",
             "ledcontroller://pair?h=a/b&p=1&f=$print&c=x", "ledcontroller://pair?h=a&p=99999&f=$print&c=x",

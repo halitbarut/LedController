@@ -45,6 +45,13 @@ class LedApiTest {
     }
 
     @Test
+    fun `an address can have its own port`() = runBlocking {
+        server.enqueue(MockResponse().setBody("{}"))
+        LedApi(listOf("127.0.0.1:${server.port}"), 1, fingerprint).locate()
+        assertEquals("/api/v1/health", server.takeRequest().path)
+    }
+
+    @Test
     fun `never sends anything to a server with another certificate`() {
         val error = assertThrows(ApiException::class.java) { runBlocking { api("A".repeat(43)).locate() } }
         assertEquals(ApiException.WRONG_SERVER, error.code)

@@ -64,7 +64,7 @@ When you tap a color, the app sends it to the server over HTTPS. The server conn
 | **Installation** | Bash and systemd on Linux, PowerShell on Windows |
 | **Quality** | pytest, JUnit, Ruff, Android Lint, ShellCheck, GitHub Actions |
 
-The server has 35 automated tests that use a simulated LED, so they need no hardware. CI runs them on Linux and Windows with Python 3.10 and 3.13, and also tests and builds the Android app. The whole system was also tried with a real LED and a Raspberry Pi 5.
+The server has 45 automated tests that use a simulated LED, so they need no hardware. CI runs them on Linux and Windows with Python 3.10 and 3.13, and also tests and builds the Android app. The whole system was also tried with a real LED and a Raspberry Pi 5.
 
 ```
 app/          Android app
@@ -107,9 +107,26 @@ Download the APK from [Releases](https://github.com/halitbarut/LedController/rel
 
 ## Use it away from home
 
-Install [Tailscale](https://tailscale.com/download) on the server and on your phone, sign in with the same account, then run `ledcontroller pair` and scan the code. The code contains both the home and the Tailscale address, and the app uses whichever answers. You don't need to open a port on your router, and you shouldn't.
+By default the server can be reached only from your home network and through a VPN. Neither option below needs an open port on your router.
 
-If you use another VPN or your own domain name, add its address with `ledcontroller pair --host my.address.example`.
+### With a VPN (safest)
+
+The server stays invisible to the internet, but the VPN must be on whenever you're away. Install [Tailscale](https://tailscale.com/download) on the server and on your phone, sign in with the same account, then run `ledcontroller pair` and scan the code. The code contains both the home and the Tailscale address, and the app uses whichever answers.
+
+If you use another VPN or your own domain name, add its address with `ledcontroller pair --host my.address.example`, or `my.address.example:PORT` if the port differs.
+
+### Without a VPN (optional, off by default)
+
+The server gets a public address through [Tailscale Funnel](https://tailscale.com/kb/1223/funnel). Only the server needs Tailscale, not your phone. This requires version 2.1 or newer of the server and the app.
+
+```bash
+ledcontroller public on
+ledcontroller pair
+```
+
+The first time, Tailscale may ask you to allow Funnel on a web page. At home the app can still use your own network. `ledcontroller public off` closes the address again, and `ledcontroller public` shows whether it is open.
+
+**What this means for security:** anyone on the internet can reach the server's address, but only paired phones can control the LED. Traffic stays encrypted all the way to your server, so Tailscale can't read it. Someone could still try to overload the server, which could make it slow or unreachable from outside for a while. If you don't need this, leave it off.
 
 ## Commands
 
@@ -119,6 +136,7 @@ If you use another VPN or your own domain name, add its address with `ledcontrol
 | `ledcontroller phones` | List paired phones |
 | `ledcontroller revoke ID` | Remove a phone |
 | `ledcontroller setup` | Search for the LED and select it |
+| `ledcontroller public on` / `off` | Turn access without a VPN on or off (off by default) |
 | `ledcontroller config` | Show settings; change them with `--idle-timeout SECONDS` or `--port PORT` |
 
 **Update:** run the install command again. Your settings and paired phones are kept.
@@ -150,7 +168,9 @@ Add `--purge` (Linux) or `-Purge` (Windows) to delete your settings too.
 
 - Traffic is encrypted. The QR code carries the fingerprint of the server's certificate, so the app refuses to talk to an impostor.
 - Each phone gets its own key, which you can revoke. The server stores only hashes of the keys.
-- Repeated failed attempts from an address are blocked for a few minutes.
+- Repeated failed attempts from an address are blocked for a few minutes, without locking out paired phones.
+- Connections that don't show a valid key within seconds are closed.
+- The server isn't reachable from the internet unless you turn that on.
 - On Linux the server runs under its own restricted account.
 
 "Confirmed" means the LED controller received the command. These controllers echo what they receive but have no way to report that the light really changed.

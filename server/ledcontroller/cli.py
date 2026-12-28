@@ -17,8 +17,9 @@ import segno
 from aiohttp import web
 
 from . import __version__, i18n
-from .api import create_app
+from .api import GATE, create_app
 from .led import LedError, scan
+from .public import PublicError, turn_off, turn_on
 from .storage import PAIRING_LIFETIME, Storage, default_data_dir
 from .tls import ensure_certificate, fingerprint, ssl_context
 
@@ -49,9 +50,23 @@ def reachable_addresses() -> list[str]:
     return list(dict.fromkeys(usable))
 
 
+async def serve(storage: Storage) -> None:
+    app, config = create_app(storage), storage.config
+    runner = web.AppRunner(app, handle_signals=True, access_log=None, shutdown_timeout=5)
+    await runner.setup()
+    try:
+        with socket.create_server((config["host"], config["port"]), backlog=128) as listener:
+            listener.setblocking(False)
+            logging.info("Listening on port %s", config["port"])
+            await app[GATE].serve(listener, runner.server, ssl_context(storage.directory))
+    finally:
+        await runner.cleanup()
+
+
 def pairing_link(storage: Storage, extra_hosts: list[str]) -> str:
     certificate, _ = ensure_certificate(storage.directory)
-    hosts = list(dict.fromkeys([*extra_hosts, *reachable_addresses()]))
+    public = storage.config["public_address"]
+    hosts = list(dict.fromkeys([*extra_hosts, *reachable_addresses(), *([public] if public else [])]))
     query = {
         "h": ",".join(hosts),
         "p": storage.config["port"],
@@ -109,6 +124,8 @@ def main(arguments: list[str] | None = None) -> int:
     pair_parser.add_argument("--host", action="append", default=[], help=say("help_host"))
     commands.add_parser("phones", help=say("help_phones"))
     commands.add_parser("revoke", help=say("help_revoke")).add_argument("id")
+    public_parser = commands.add_parser("public", help=say("help_public"))
+    public_parser.add_argument("action", choices=("on", "off", "status"), nargs="?", default="status")
     config_parser = commands.add_parser("config", help=say("help_config"))
     config_parser.add_argument("--port", type=int, choices=range(1024, 65536), metavar="1024-65535")
     config_parser.add_argument("--idle-timeout", type=int, choices=range(10, 86401), metavar="10-86400")
@@ -117,15 +134,10 @@ def main(arguments: list[str] | None = None) -> int:
 
     if options.command == "serve":
         logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-        config = storage.config
-        web.run_app(
-            create_app(storage),
-            host=config["host"],
-            port=config["port"],
-            ssl_context=ssl_context(storage.directory),
-            access_log=None,
-            shutdown_timeout=5,
-        )
+        try:
+            asyncio.run(serve(storage))
+        except (web.GracefulExit, KeyboardInterrupt):
+            pass
     elif options.command == "setup":
         return setup(storage, say)
     elif options.command == "pair":
@@ -142,6 +154,20 @@ def main(arguments: list[str] | None = None) -> int:
         removed = storage.revoke(options.id)
         print(say("phone_revoked" if removed else "phone_unknown"))
         return 0 if removed else 1
+    elif options.command == "public":
+        try:
+            if options.action == "on":
+                print(say("public_warning"))
+                turn_on(storage)
+            elif options.action == "off":
+                turn_off(storage)
+        except PublicError as error:
+            print(say(error.code))
+            return 1
+        address = storage.config["public_address"]
+        print(say("public_is_on", address=address) if address else say("public_is_off"))
+        if options.action == "on":
+            print(say("public_pair_again"))
     elif options.command == "config":
         changes = {"port": options.port, "idle_timeout": options.idle_timeout}
         changes = {key: value for key, value in changes.items() if value is not None}
@@ -151,4 +177,6 @@ def main(arguments: list[str] | None = None) -> int:
             print(f"{key}: {value}")
         if "port" in changes:
             print(say("restart_needed"))
+            if storage.config["public_address"]:
+                print(say("public_port_changed"))
     return 0

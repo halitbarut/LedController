@@ -46,6 +46,8 @@ The tests use a simulated LED, so you don't need any hardware. To use a real one
 | `protocol.py` | Bluetooth frames and the effect list |
 | `led.py` | Connecting, confirming commands, releasing the LED |
 | `api.py` | HTTPS and WebSocket API |
+| `gate.py` | Accepting connections and dropping those without a valid key |
+| `public.py` | Optional access without a VPN |
 | `storage.py`, `tls.py` | Settings, paired phones, certificate |
 | `cli.py`, `i18n.py` | Command line and translations |
 

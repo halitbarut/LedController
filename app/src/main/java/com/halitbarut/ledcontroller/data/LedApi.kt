@@ -66,7 +66,7 @@ private class PinnedCertificate(fingerprint: String) : X509TrustManager {
     override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
 }
 
-/** Talks to one server. Its addresses are tried together, so home Wi-Fi and Tailscale both just work. */
+/** Talks to one server. Its addresses are tried together, so home Wi-Fi and an outside address both just work. */
 class LedApi(
     private val hosts: List<String>,
     private val port: Int,
@@ -170,7 +170,7 @@ class LedApi(
     }
 
     private fun request(method: String, path: String, body: String? = null, on: String = host) = Request.Builder()
-        .url("https://$on:$port/api/v1/$path")
+        .url("https://${if (':' in on) on else "$on:$port"}/api/v1/$path")
         .method(method, body?.toRequestBody("application/json".toMediaType()))
         .header("Accept-Language", language())
         .apply { if (token != null) header("Authorization", "Bearer $token") }

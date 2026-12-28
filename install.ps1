@@ -44,6 +44,9 @@ param([switch]$Uninstall, [switch]$Purge)
     }
 
     if ($Uninstall) {
+        # Close the public address, if there is one.
+        $installed = Join-Path $root 'bin\ledcontroller.cmd'
+        if (Test-Path $installed) { & $installed public off | Out-Null }
         Stop-Server
         Remove-ItemProperty -Path $runKey -Name 'LedController' -ErrorAction SilentlyContinue
         Remove-Item $venv, (Join-Path $root 'bin') -Recurse -Force -ErrorAction SilentlyContinue
