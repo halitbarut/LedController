@@ -23,6 +23,9 @@ CONNECT_PAUSES = (0, 0.5, 1, 2, 3)  # seconds to wait before each attempt
 CONNECT_DEADLINE = 30.0  # no new attempt starts after this many seconds
 REPLY_TIMEOUT = 0.7
 SEND_ATTEMPTS = 3
+# The light may have been turned off elsewhere, and a dark LED confirms a color without lighting up. So "on" goes
+# along with every change. It is skipped for this many seconds, to keep up with a finger on the color wheel.
+ON_STAYS_VALID = 2.0
 # Bluetooth stacks raise a mix of their own, OS and timeout errors.
 BLUETOOTH_ERRORS = (BleakError, OSError, asyncio.TimeoutError, EOFError)
 
@@ -55,6 +58,7 @@ class Led:
         self._client: BleakClient | None = None
         self._replies: asyncio.Queue[bytes] = asyncio.Queue()
         self._can_reply = False
+        self._turned_on_at: float | None = None
         self.connecting = False
         self.error: str | None = None
         self.state = storage.state
@@ -198,13 +202,16 @@ class Led:
         while await self._replies.get() != frame:
             pass
 
+    def _surely_on(self) -> bool:
+        return self._turned_on_at is not None and time.monotonic() - self._turned_on_at < ON_STAYS_VALID
+
     async def apply(self, command: dict[str, Any]) -> None:
         """Send the requested changes. State is saved step by step, only after the LED replied."""
         async with self._lock:
             steps: list[tuple[bytes, dict[str, Any]]] = []
             if "power" in command:
                 steps.append((protocol.power(command["power"]), {"power": command["power"]}))
-            elif not self.state["power"]:
+            elif not self._surely_on():
                 steps.append((protocol.power(True), {"power": True}))
             if "color" in command:
                 value = command["color"]
@@ -223,6 +230,8 @@ class Led:
                 for frame, change in steps:
                     await self._send(frame)
                     self.state = {**self.state, **change}
+                    if "power" in change:
+                        self._turned_on_at = time.monotonic() if change["power"] else None
                 self.error = None
             finally:
                 self._storage.save_state(self.state)
