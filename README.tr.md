@@ -64,7 +64,7 @@ Bir renge dokunduğunda uygulama onu HTTPS ile sunucuya gönderir. Sunucu gereki
 | **Kurulum** | Linux'ta Bash ve systemd, Windows'ta PowerShell |
 | **Kalite** | pytest, JUnit, Ruff, Android Lint, ShellCheck, GitHub Actions |
 
-Sunucunun, sanal bir LED kullandığı için donanım gerektirmeyen 45 otomatik testi var. CI bunları Linux ve Windows'ta, Python 3.10 ve 3.13 ile çalıştırır; Android uygulamasını da test edip derler. Sistemin tamamı gerçek bir LED ve Raspberry Pi 5 ile de denendi.
+Sunucunun, sanal bir LED kullandığı için donanım gerektirmeyen 47 otomatik testi var. CI bunları Linux ve Windows'ta, Python 3.10 ve 3.13 ile çalıştırır; Android uygulamasını da test edip derler. Sistemin tamamı gerçek bir LED ve Raspberry Pi 5 ile de denendi.
 
 ```
 app/          Android uygulaması

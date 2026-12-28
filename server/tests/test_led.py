@@ -29,6 +29,36 @@ def test_effect_turns_the_led_on_and_is_remembered(radio, storage):
     assert storage.state["power"] is True
 
 
+def test_change_lights_an_led_that_was_turned_off_elsewhere(radio, storage, monkeypatch):
+    async def run():
+        led = Led(storage)
+        await led.apply({"power": True})
+        monkeypatch.setattr(led_module, "ON_STAYS_VALID", 0)  # time passes and another app turns the light off
+        for command, frame in (
+            ({"color": "#FF0000"}, protocol.color(255, 0, 0)),
+            ({"brightness": 40}, protocol.brightness(40)),
+        ):
+            radio.received.clear()
+            await led.apply(command)
+            assert radio.received == [protocol.power(True), frame]
+
+    asyncio.run(run())
+
+
+def test_quick_changes_send_on_only_once(radio, storage):
+    async def run():
+        led = Led(storage)
+        for value in (10, 20, 30):
+            await led.apply({"brightness": value})
+        assert radio.received.count(protocol.power(True)) == 1
+        await led.apply({"power": False})
+        radio.received.clear()
+        await led.apply({"brightness": 40})
+        assert radio.received == [protocol.power(True), protocol.brightness(40)]
+
+    asyncio.run(run())
+
+
 def test_lost_command_is_sent_again(radio, storage):
     radio.ignore = 1
     asyncio.run(Led(storage).apply({"power": True}))

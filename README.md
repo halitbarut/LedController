@@ -64,7 +64,7 @@ When you tap a color, the app sends it to the server over HTTPS. The server conn
 | **Installation** | Bash and systemd on Linux, PowerShell on Windows |
 | **Quality** | pytest, JUnit, Ruff, Android Lint, ShellCheck, GitHub Actions |
 
-The server has 45 automated tests that use a simulated LED, so they need no hardware. CI runs them on Linux and Windows with Python 3.10 and 3.13, and also tests and builds the Android app. The whole system was also tried with a real LED and a Raspberry Pi 5.
+The server has 47 automated tests that use a simulated LED, so they need no hardware. CI runs them on Linux and Windows with Python 3.10 and 3.13, and also tests and builds the Android app. The whole system was also tried with a real LED and a Raspberry Pi 5.
 
 ```
 app/          Android app
