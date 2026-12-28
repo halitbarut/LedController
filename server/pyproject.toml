@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ledcontroller-server"
-version = "2.1.0"
+version = "2.1.1"
 description = "Self-hosted server that controls Bluetooth LE LED strips (ELK-BLEDOB / ELK-BLEDOM family)"
 requires-python = ">=3.10"
 license = { text = "MIT" }
